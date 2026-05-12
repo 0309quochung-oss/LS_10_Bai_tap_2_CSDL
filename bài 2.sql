@@ -1,33 +1,101 @@
+CREATE DATABASE Hospital_Index_Test;
+USE Hospital_Index_Test;
 
+CREATE TABLE Patients (
+    Patient_ID INT PRIMARY KEY AUTO_INCREMENT,
+    Full_Name VARCHAR(100),
+    Phone VARCHAR(20),
+    Age INT
+);
 
+-- tạo procedure chèn dữ liệu
+DELIMITER $$
 
-INSERT INTO category_new(category_name)
-VALUES 
-('Tiểu thuyết'),
-('Khoa học'),
-('Lập trình'),
-('Kinh tế');
+CREATE PROCEDURE InsertPatients()
+BEGIN
+    DECLARE i INT DEFAULT 1;
 
--- =========================
--- INSERT BOOK
--- =========================
+    WHILE i <= 500000 DO
+        INSERT INTO Patients(Full_Name, Phone, Age)
+        VALUES (
+            CONCAT('Patient ', i),
+            CONCAT('090', LPAD(i, 7, '0')),
+            FLOOR(RAND() * 80) + 1
+        );
 
-INSERT INTO book_new(book_name, price, pulish_date, category_id)
-VALUES
-('Doraemon', 25000, '2024-01-10', 1),
-('Clean Code', 150000, '2023-05-12', 3),
-('Atomic Habits', 180000, '2022-08-20', 4),
-('Vũ trụ trong vỏ hạt dẻ', 200000, '2021-11-15', 2);
+        SET i = i + 1;
+    END WHILE;
+END $$
 
--- =========================
--- INSERT READER
--- =========================
+DELIMITER ;
 
-INSERT INTO reader_new(reader_name, gender, phone)
-VALUES
-('Nguyen Van A', 1, '0901234567'),
-('Tran Thi B', 0, '0912345678'),
-('Le Van C', 1, '0923456789');library_dblibrary_dblibrary_db
+-- chạy procedure
+CALL InsertPatients();
 
+-- kiểm tra dữ liệu
+SELECT COUNT(*) FROM Patients;
 
-SELECT * FROM book;
+-- tìm kiếm trước khi có index
+EXPLAIN
+SELECT * 
+FROM Patients
+WHERE Phone = '0900001000';
+
+-- tạo index cho phone
+CREATE INDEX idx_phone
+ON Patients(Phone);
+
+-- tìm kiếm sau khi có index
+EXPLAIN
+SELECT * 
+FROM Patients
+WHERE Phone = '0900001000';
+
+-- test insert khi có index
+DELIMITER $$
+
+CREATE PROCEDURE Insert1000_WithIndex()
+BEGIN
+    DECLARE i INT DEFAULT 1;
+
+    WHILE i <= 1000 DO
+        INSERT INTO Patients(Full_Name, Phone, Age)
+        VALUES (
+            CONCAT('New Patient ', i),
+            CONCAT('091', LPAD(i, 7, '0')),
+            FLOOR(RAND() * 80) + 1
+        );
+
+        SET i = i + 1;
+    END WHILE;
+END $$
+
+DELIMITER ;
+
+CALL Insert1000_WithIndex();
+
+-- xóa index
+DROP INDEX idx_phone ON Patients;
+
+-- test insert khi không có index
+DELIMITER $$
+
+CREATE PROCEDURE Insert1000_NoIndex()
+BEGIN
+    DECLARE i INT DEFAULT 1;
+
+    WHILE i <= 1000 DO
+        INSERT INTO Patients(Full_Name, Phone, Age)
+        VALUES (
+            CONCAT('No Index Patient ', i),
+            CONCAT('092', LPAD(i, 7, '0')),
+            FLOOR(RAND() * 80) + 1
+        );
+
+        SET i = i + 1;
+    END WHILE;
+END $$
+
+DELIMITER ;
+
+CALL Insert1000_NoIndex();
